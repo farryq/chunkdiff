@@ -1,0 +1,34 @@
+name: "chunkdiff — RAG Chunking Strategy Comparator"
+description: "Compare two RAG chunking configs (size, overlap, mode) on chunk count, token stats, and overlap overhead."
+author: "farryq"
+branding:
+  icon: "layers"
+  color: "blue"
+
+inputs:
+  file:
+    description: "Path to Markdown or text document"
+    required: true
+  size-a:
+    description: "Strategy A chunk size in approx tokens"
+    required: false
+    default: "200"
+  overlap-a:
+    description: "Strategy A overlap in approx tokens"
+    required: false
+    default: "20"
+  size-b:
+    description: "Strategy B chunk size in approx tokens"
+    required: false
+    default: "400"
+  overlap-b:
+    description: "Strategy B overlap in approx tokens"
+    required: false
+    default: "50"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Compare chunking strategies
+      shell: bash
+      run: npx -y @farryq/chunkdiff "${{ inputs.file }}" --size-a "${{ inputs.size-a }}" --overlap-a "${{ inputs.overlap-a }}" --size-b "${{ inputs.size-b }}" --overlap-b "${{ inputs.overlap-b }}" --format markdown >> "$GITHUB_STEP_SUMMARY"
