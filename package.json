@@ -1,6 +1,6 @@
 {
   "name": "@farryq/chunkdiff",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Zero-dependency RAG chunking strategy comparator — compare chunk counts, token distribution, overlap overhead % & Markdown heading splits side-by-side before re-indexing.",
   "type": "module",
   "license": "MIT",

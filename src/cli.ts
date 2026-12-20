@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { compareStrategies, createDemoDoc, formatMarkdown, formatText, type ChunkStrategy } from "./chunkdiff.js";
 
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 
 function main(): void {
   const args = process.argv.slice(2);
@@ -10,7 +10,7 @@ function main(): void {
     console.log(`chunkdiff v${VERSION} — RAG chunking strategy comparator
 
 Usage:
-  chunkdiff <doc.md> [--size-a 200 --overlap-a 20 --mode-a fixed] [--size-b 400 --overlap-b 50 --mode-b markdown] [--format text|json|markdown]
+  chunkdiff <doc.md> [--size-a 200 --overlap-a 20 --mode-a fixed] [--size-b 400 --overlap-b 50 --mode-b markdown] [--max-overhead 25] [--out file] [--format text|json|markdown]
   chunkdiff --demo [--format text|json|markdown]`);
     return;
   }
@@ -34,13 +34,16 @@ Usage:
     mode: (getFlag("--mode-b") === "fixed" ? "fixed" : "markdown"),
   };
   const format = args.includes("--markdown") ? "markdown" : getFlag("--format") ?? "text";
+  const outFile = getFlag("--out");
+  const maxOverheadRaw = getFlag("--max-overhead");
+  const maxOverhead = maxOverheadRaw !== undefined ? Number(maxOverheadRaw) : undefined;
 
   let text = "";
   let source = "demo.md";
   if (args.includes("--demo")) {
     text = createDemoDoc();
   } else {
-    const valued = new Set(["--size-a", "--overlap-a", "--mode-a", "--size-b", "--overlap-b", "--mode-b", "--format"]);
+    const valued = new Set(["--size-a", "--overlap-a", "--mode-a", "--size-b", "--overlap-b", "--mode-b", "--format", "--out", "--max-overhead"]);
     const file = args.find((x, i) => !x.startsWith("-") && !valued.has(args[i - 1] ?? ""));
     if (!file) {
       console.error("Error: provide <doc.md> or --demo");
@@ -51,9 +54,13 @@ Usage:
   }
 
   const report = compareStrategies(text, a, b, source);
-  if (format === "json") console.log(JSON.stringify(report, null, 2));
-  else if (format === "markdown") console.log(formatMarkdown(report));
-  else console.log(formatText(report));
+  const output = format === "json" ? JSON.stringify(report, null, 2) : format === "markdown" ? formatMarkdown(report) : formatText(report);
+  if (outFile) writeFileSync(resolve(outFile), output + "\n", "utf8");
+  else console.log(output);
+
+  if (maxOverhead !== undefined && report.b.overlapOverheadPct > maxOverhead) {
+    process.exit(1);
+  }
 }
 
 main();
